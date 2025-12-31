@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DeadlineFlow Pro | Precision Timing</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=JetBrains+Mono&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0b0f1a;
+            --card: #161b2c;
+            --accent: #3b82f6;
+            --success: #10b981;
+            --text-main: #f1f5f9;
+            --text-muted: #64748b;
+            --border: #2d3748;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { 
+            background: var(--bg); 
+            color: var(--text-main); 
+            font-family: 'Inter', sans-serif; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container { width: 100%; max-width: 480px; }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 2.5rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        .header { text-align: center; margin-bottom: 2rem; }
+        .header h1 { font-size: 1.5rem; font-weight: 600; letter-spacing: -0.5px; }
+        .header p { color: var(--text-muted); font-size: 0.9rem; margin-top: 0.5rem; }
+
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .full-width { grid-column: span 2; }
+
+        label { display: block; font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--text-muted); margin-bottom: 8px; letter-spacing: 0.5px; }
+        
+        input {
+            width: 100%;
+            padding: 12px;
+            background: #0b0f1a;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: white;
+            font-family: 'Inter', sans-serif;
+            transition: all 0.2s ease;
+        }
+
+        input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2); }
+
+        button {
+            width: 100%;
+            margin-top: 20px;
+            padding: 14px;
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.1s, background 0.2s;
+        }
+
+        button:hover { background: #2563eb; }
+        button:active { transform: scale(0.98); }
+
+        /* Status & Countdown Section */
+        #schedulerUI {
+            margin-top: 25px;
+            padding-top: 20px;
+            border-top: 1px solid var(--border);
+            display: none;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 10px;
+            font-weight: 700;
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--success);
+            margin-bottom: 10px;
+        }
+
+        .countdown-label { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 5px; }
+        .timer {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.2rem;
+            color: var(--success);
+            background: #0b0f1a;
+            padding: 10px;
+            border-radius: 6px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="card">
+        <div class="header">
+            <h1>DeadlineFlow <span style="color: var(--accent);">Pro</span></h1>
+            <p>Precise 48-Hour Notification Logic</p>
+        </div>
+
+        <form id="botForm">
+            <div class="form-grid">
+                <div class="full-width">
+                    <label>Assignment Title</label>
+                    <input type="text" id="task" placeholder="e.g. Financial Audit Report" required>
+                </div>
+                <div>
+                    <label>Due Date</label>
+                    <input type="date" id="date" required>
+                </div>
+                <div>
+                    <label>Due Time</label>
+                    <input type="time" id="time" required>
+                </div>
+            </div>
+            <button type="submit">Deploy Reminder Bot</button>
+        </form>
+
+        <div id="schedulerUI">
+            <span class="badge">SYSTEM ACTIVE</span>
+            <p class="countdown-label">Notification triggers in:</p>
+            <div id="countdown" class="timer">00d 00h 00m 00s</div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let timerInterval;
+
+    document.getElementById('botForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        // Clear any existing timers
+        clearInterval(timerInterval);
+
+        const task = document.getElementById('task').value;
+        const date = document.getElementById('date').value;
+        const time = document.getElementById('time').value;
+
+        // 1. Calculate Exact Deadline Timestamp
+        const deadline = new Date(`${date}T${time}`);
+        
+        // 2. Calculate Reminder Time (Exactly 48 Hours Before)
+        const reminderTime = new Date(deadline.getTime() - (48 * 60 * 60 * 1000));
+
+        // UI Feedback
+        document.getElementById('schedulerUI').style.display = 'block';
+
+        // 3. Precision Countdown Logic
+        const updateTimer = () => {
+            const now = new Date().getTime();
+            const distance = reminderTime - now;
+
+            if (distance < 0) {
+                clearInterval(timerInterval);
+                document.getElementById('countdown').innerHTML = "REMINDER SENT";
+                document.getElementById('countdown').style.color = "#ef4444";
+                return;
+            }
+
+            const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+            const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+
+            document.getElementById('countdown').innerHTML = 
+                `${days}d ${hours}h ${minutes}m ${seconds}s`;
+        };
+
+        updateTimer();
+        timerInterval = setInterval(updateTimer, 1000);
+    });
+</script>
+
+</body>
+</html>
